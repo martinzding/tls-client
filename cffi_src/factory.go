@@ -326,7 +326,11 @@ func getTlsClient(requestInput RequestInput, sessionId string, withSession bool)
 	}
 
 	if tlsClientIdentifier != "" {
-		clientProfile = getTlsClientProfile(tlsClientIdentifier)
+		profile, err := getTlsClientProfile(tlsClientIdentifier)
+		if err != nil {
+			return nil, err
+		}
+		clientProfile = profile
 	}
 
 	timeoutOption := tls_client.WithTimeoutSeconds(tls_client.DefaultTimeoutSeconds)
@@ -542,14 +546,14 @@ func getCustomTlsClientProfile(customClientDefinition *CustomTlsClient) (tls.Cli
 	return clientHelloId, resolvedH2Settings, resolvedH2SettingsOrder, pseudoHeaderOrder, connectionFlow, priorityFrames, headerPriority, customClientDefinition.StreamId, customClientDefinition.AllowHttp, resolvedH3Settings, resolvedH3SettingsOrder, h3PriorityParam, h3PseudoHeaderOrder, http3SendGreaseFrames, nil
 }
 
-func getTlsClientProfile(tlsClientIdentifier string) profiles.ClientProfile {
+func getTlsClientProfile(tlsClientIdentifier string) (profiles.ClientProfile, error) {
 	tlsClientProfile, ok := profiles.MappedTLSClients[tlsClientIdentifier]
 
 	if !ok {
-		return profiles.DefaultClientProfile
+		return profiles.DefaultClientProfile, fmt.Errorf("Client identifier not found")
 	}
 
-	return tlsClientProfile
+	return tlsClientProfile, nil
 }
 
 func handleModification(client tls_client.HttpClient, proxyUrl *string, followRedirects bool, isRotatingProxy bool) (tls_client.HttpClient, bool, error) {
