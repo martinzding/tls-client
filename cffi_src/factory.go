@@ -213,7 +213,11 @@ func BuildResponse(sessionId string, withSession bool, resp *http.Response, cook
 	var respBodyBytes []byte
 	var bodyReader io.Reader
 
-	if !resp.Uncompressed {
+	var shouldDecompress = true
+	if input.TransportOptions != nil {
+		shouldDecompress = !input.TransportOptions.DisableCompression
+	}
+	if shouldDecompress && !resp.Uncompressed {
 		resp.Body = http.DecompressBodyByType(resp.Body, ce)
 	}
 
